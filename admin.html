@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SATENG CLUB - ตามะรีมลีค</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Kanit', sans-serif; background-color: #0b0b0b; color: #fff; -webkit-tap-highlight-color: transparent; }
+        .wc-red { background-color: #e61e2a; }
+        .text-wc-red { color: #e61e2a; }
+        .card-dark { background-color: #141414; border: 1px solid #222225; }
+        .nav-active { border-bottom: 4px solid #e61e2a; color: #e61e2a; font-weight: 900; }
+        .custom-scroll::-webkit-scrollbar { height: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #141414; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #27272a; border-radius: 10px; }
+        .admin-box { border: 1px dashed #e61e2a; background-color: #151518; }
+    </style>
+    <script src="/socket.io/socket.io.js"></script>
+</head>
+<body class="antialiased min-h-screen flex flex-col justify-between">
+
+    <!-- Admin Lock Screen Overlay -->
+    <div id="admin-lock-screen" class="fixed inset-0 z-[100] bg-black bg-opacity-95 flex flex-col items-center justify-center p-4 backdrop-blur-md">
+        <div class="w-full max-w-sm bg-zinc-900 border border-zinc-800 rounded-2xl p-6 md:p-8 shadow-2xl text-center space-y-6 animate-fade-in">
+            <div class="w-16 h-16 bg-red-600 bg-opacity-10 border border-red-500 rounded-full flex items-center justify-center mx-auto text-red-500 text-2xl">
+                🔒
+            </div>
+            <div class="space-y-1">
+                <h2 class="text-xl font-black italic tracking-tighter uppercase">SATENG <span class="text-wc-red">CLUB</span></h2>
+                <p class="text-xs text-zinc-400">ระบบจัดการหลังบ้าน (ADMIN PANEL)</p>
+            </div>
+            <div class="space-y-4">
+                <input type="password" id="admin-password-input" placeholder="ป้อนรหัสผ่านผู้ดูแลระบบ" onkeydown="if(event.key === 'Enter') attemptLogin()" class="w-full bg-zinc-950 text-center font-bold text-sm py-3 px-4 rounded-xl border border-zinc-800 focus:outline-none focus:border-red-600 text-white placeholder-zinc-700 transition">
+                <button onclick="attemptLogin()" class="w-full wc-red hover:bg-red-700 text-white font-bold text-sm py-3 px-4 rounded-xl transition shadow-lg shadow-red-900/20">ปลดล็อกระบบ</button>
+            </div>
+            <div id="login-error-msg" class="text-xs text-rose-500 font-bold hidden">❌ รหัสผ่านไม่ถูกต้อง!</div>
+        </div>
+    </div>
+
+    <div>
+        <nav class="bg-black border-b border-zinc-800 sticky top-0 z-50 backdrop-blur-md bg-opacity-90">
+            <div class="container mx-auto px-4 flex justify-between items-center h-16 max-w-4xl">
+                <h1 class="text-xl font-black italic tracking-tighter uppercase cursor-pointer" onclick="switchTab('main')">SATENG <span class="text-wc-red">CLUB</span></h1>
+                <div class="flex items-center space-x-3 text-xs md:text-sm font-bold">
+                    <button onclick="switchTab('main')" id="tab-btn-main" class="nav-active py-5 px-1 md:px-2 transition">ตารางคะแนน/แข่ง</button>
+                    <button onclick="switchTab('highlights')" id="tab-btn-highlights" class="text-zinc-400 py-5 px-1 md:px-2 transition">วิดีโอไฮไลท์</button>
+                    <button onclick="switchTab('admin')" id="tab-btn-admin" class="text-zinc-500 bg-zinc-900 border border-zinc-800 hover:text-red-400 py-1.5 px-3 rounded-lg transition ml-2">⚙️ แอดมิน</button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container mx-auto p-4 max-w-4xl">
+            
+            <div id="zone-main" class="space-y-8">
+                <div>
+                    <h3 class="text-wc-red font-black mb-3 flex items-center italic text-xs uppercase tracking-widest">● นัดถัดไป / นัดล่าสุด</h3>
+                    <div id="next-match-card"></div>
+                </div>
+
+                <section>
+                    <div class="flex justify-between items-end mb-3">
+                        <h3 class="text-base md:text-lg font-black uppercase tracking-wider text-zinc-200">ตารางคะแนน (Standings)</h3>
+                        <span class="text-[10px] text-zinc-500 md:hidden">👉 เลื่อนขวาเพื่อดูตารางเต็ม</span>
+                    </div>
+                    <div class="overflow-x-auto rounded-xl border border-zinc-800 shadow-2xl custom-scroll">
+                        <table class="w-full text-left bg-zinc-900 min-w-[620px]">
+                            <thead class="bg-zinc-800 text-zinc-400 text-[11px] font-black uppercase tracking-wider">
+                                <tr>
+                                    <th class="p-3.5 text-center w-14">อันดับ</th>
+                                    <th class="p-3.5">ทีมสโมสร</th>
+                                    <th class="p-3.5 text-center w-12">แข่ง</th>
+                                    <th class="p-3.5 text-center w-12 text-emerald-400">ชนะ</th>
+                                    <th class="p-3.5 text-center w-12 text-amber-400">เสมอ</th>
+                                    <th class="p-3.5 text-center w-12 text-rose-400">แพ้</th>
+                                    <th class="p-3.5 text-center w-12">ได้</th>
+                                    <th class="p-3.5 text-center w-12">เสีย</th>
+                                    <th class="p-3.5 text-center w-14">+/-</th>
+                                    <th class="p-3.5 text-center w-16 text-wc-red">แต้ม</th>
+                                </tr>
+                            </thead>
+                            <tbody id="standings-body" class="text-xs md:text-sm divide-y divide-zinc-800"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section>
+                    <h3 class="text-base md:text-lg font-black uppercase tracking-wider text-zinc-200 mb-4">โปรแกรมและผลการแข่งขัน (ตามะรีมลีค)</h3>
+                    <div id="full-schedule-list" class="space-y-2.5"></div>
+                </section>
+            </div>
+
+            <div id="zone-highlights" class="hidden">
+                <h3 class="text-base md:text-lg font-black uppercase tracking-wider text-zinc-200 mb-4">ศูนย์รวมไฮไลท์การแข่งขัน</h3>
+                <div class="card-dark rounded-2xl p-4 shadow-xl">
+                    <div id="video-container" class="w-full rounded-xl overflow-hidden bg-black border border-zinc-800 flex items-center justify-center relative shadow-inner">
+                        </div>
+                </div>
+            </div>
+
+            <div id="zone-admin" class="hidden max-w-2xl mx-auto bg-zinc-900 border border-zinc-800 rounded-2xl p-4 md:p-6 shadow-2xl">
+                <div class="border-b border-zinc-800 pb-4 mb-6">
+                    <h2 class="text-lg font-black text-red-500 italic uppercase">ระบบจัดการหลังบ้าน (ADMIN CONTROLLER)</h2>
+                    <p class="text-xs text-zinc-400">ข้อมูลจะเชื่อมโยงไปแสดงผลหน้าแรกทันทีโดยไม่ต้องเปิดไฟล์ใหม่</p>
+                </div>
+
+                <section class="mb-8 bg-zinc-950 p-4 rounded-xl border border-zinc-800">
+                    <h3 class="text-xs font-black uppercase text-zinc-400 tracking-wider mb-1">🎬 อัปโหลดไฟล์วิดีโอไฮไลท์ (.mp4) จากในเครื่องของคุณ</h3>
+                    <p class="text-[11px] text-zinc-500 mb-3">* วิดีโอจะตรวจจับความกว้าง-สูง และแสดงสัดส่วนจริงโดยอัตโนมัติ (แนวตั้ง/แนวนอน)</p>
+                    <input type="file" id="admin-video-file" accept="video/mp4" onchange="uploadLocalVideo(this)" class="w-full bg-zinc-900 text-xs p-2.5 rounded-xl border border-zinc-700 text-zinc-300 file:mr-4 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-red-600 file:text-white hover:file:bg-red-700 cursor-pointer">
+                    <div id="admin-video-preview-status" class="text-[11px] text-emerald-400 mt-2 hidden">✓ โหลดไฟล์วิดีโอเข้าสู่ระบบแล้ว</div>
+                </section>
+
+                <section>
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xs font-black uppercase text-zinc-400 tracking-wider">🏆 บันทึกสกอร์คะแนนแข่งขันรายนัด</h3>
+                        <div class="flex items-center gap-3">
+                            <button onclick="resetData()" class="text-[11px] text-zinc-500 hover:text-red-400 underline transition">รีเซ็ตข้อมูลเริ่มต้น</button>
+                            <span class="text-zinc-800">|</span>
+                            <button onclick="adminLogout()" class="text-[11px] text-zinc-500 hover:text-red-400 underline transition">⚙️ ออกจากระบบ</button>
+                        </div>
+                    </div>
+                    <div id="admin-schedule-list" class="space-y-3"></div>
+                </section>
+            </div>
+
+        </div>
+    </div>
+
+    <footer class="bg-zinc-950 border-t border-zinc-900 py-4 mt-12 text-center text-[11px] text-zinc-600 font-medium">
+        © 2026 SATENG CLUB - TAMAREEM LEAGUE.
+    </footer>
+
+    <script>
+        const teamNames = ["บ้านร่ม", "ตลาดเกษตร", "ห้าแยกกำปงบาโง", "เอกราช", "หัวสะพานสะเตง"];
+        const teamColors = { "บ้านร่ม": "bg-emerald-600", "ตลาดเกษตร": "bg-teal-400", "ห้าแยกกำปงบาโง": "bg-fuchsia-600", "เอกราช": "bg-blue-900", "หัวสะพานสะเตง": "bg-amber-400", "คะแนนที่ 1": "bg-zinc-700", "คะแนนที่ 2": "bg-zinc-700" };
+
+        const defaultMatches = [
+            { id: 1, type: "match", date: "14 มิถุนายน 2569", time: "16.30", home: "บ้านร่ม", away: "ตลาดเกษตร", hScore: 4, aScore: 1, status: 'จบ' },
+            { id: 2, type: "match", date: "15 มิถุนายน 2569", time: "16.30", home: "ห้าแยกกำปงบาโง", away: "หัวสะพานสะเตง", hScore: null, aScore: null, status: 'เลื่อน' },
+            { id: 3, type: "match", date: "16 มิถุนายน 2569", time: "16.30", home: "บ้านร่ม", away: "เอกราช", hScore: 3, aScore: 1, status: 'จบ' },
+            { id: 4, type: "match", date: "17 มิถุนายน 2569", time: "16.30", home: "ตลาดเกษตร", away: "หัวสะพานสะเตง", hScore: 2, aScore: 4, status: 'จบ' },
+            { id: 5, type: "match", date: "18 มิถุนายน 2569", time: "16.30", home: "ห้าแยกกำปงบาโง", away: "เอกราช", hScore: 0, aScore: 1, status: 'จบ' },
+            { id: 6, type: "match", date: "19 มิถุนายน 2569", time: "16.30", home: "หัวสะพานสะเตง", away: "บ้านร่ม", hScore: 1, aScore: 1, status: 'จบ' },
+            { id: 7, type: "match", date: "20 มิถุนายน 2569", time: "16.30", home: "ตลาดเกษตร", away: "ห้าแยกกำปงบาโง", hScore: 4, aScore: 0, status: 'จบ' },
+            { id: 8, type: "match", date: "21 มิถุนายน 2569", time: "16.30", home: "หัวสะพานสะเตง", away: "เอกราช", hScore: 3, aScore: 1, status: 'รอแข่ง' },
+            { id: 9, type: "match", date: "22 มิถุนายน 2569", time: "16.30", home: "บ้านร่ม", away: "ห้าแยกกำปงบาโง", hScore: 4, aScore: 0, status: 'รอแข่ง' },
+            { id: 10, type: "match", date: "23 มิถุนายน 2569", time: "16.30", home: "เอกราช", away: "ตลาดเกษตร", hScore: null, aScore: null, status: 'รอแข่ง' },
+            { id: "break1", type: "rest", text: "💤 พักการแข่งขัน 1 วัน" },
+            { id: 11, type: "match", date: "25 มิถุนายน 2569", time: "16.30", home: "ตลาดเกษตร", away: "เอกราช", hScore: null, aScore: null, status: 'รอแข่ง' },
+            { id: 12, type: "match", date: "26 มิถุนายน 2569", time: "16.30", home: "ห้าแยกกำปงบาโง", away: "บ้านร่ม", hScore: null, aScore: null, status: 'รอแข่ง' },
+            { id: 13, type: "match", date: "27 มิถุนายน 2569", time: "16.30", home: "เอกราช", away: "หัวสะพานสะเตง", hScore: null, aScore: null, status: 'รอแข่ง' },
+            { id: 14, type: "match", date: "28 มิถุนายน 2569", time: "16.30", home: "ห้าแยกกำปงบาโง", away: "ตลาดเกษตร", hScore: null, aScore: null, status: 'รอแข่ง' },
+            { id: 15, type: "match", date: "29 มิถุนายน 2569", time: "16.30", home: "บ้านร่ม", away: "หัวสะพานสะเตง", hScore: null, aScore: null, status: 'รอแข่ง' },
+            { id: 16, type: "match", date: "30 มิถุนายน 2569", time: "16.30", home: "เอกราช", away: "ห้าแยกกำปงบาโง", hScore: null, aScore: null, status: 'รอแข่ง' },
+            { id: 17, type: "match", date: "1 กรกฎาคม 2569", time: "16.30", home: "หัวสะพานสะเตง", away: "ตลาดเกษตร", hScore: null, aScore: null, status: 'รอแข่ง' },
+            { id: 18, type: "match", date: "2 กรกฎาคม 2569", time: "16.30", home: "เอกราช", away: "บ้านร่ม", hScore: null, aScore: null, status: 'รอแข่ง' },
+            { id: 19, type: "match", date: "3 กรกฎาคม 2569", time: "16.30", home: "หัวสะพานสะเตง", away: "ห้าแยกกำปงบาโง", hScore: null, aScore: null, status: 'รอแข่ง' },
+            { id: 20, type: "match", date: "4 กรกฎาคม 2569", time: "16.30", home: "บ้านร่ม", away: "ตลาดเกษตร", hScore: null, aScore: null, status: 'รอแข่ง' },
+            { id: "break2", type: "rest", text: "💤 พักการแข่งขัน 1 วัน" },
+            { id: 21, type: "final", date: "6 กรกฎาคม 2569", time: "16.30", home: "คะแนนที่ 1", away: "คะแนนที่ 2", hScore: null, aScore: null, status: 'รอแข่ง' }
+        ];
+
+        const socket = io();
+        let db = { matches: [], videoUrl: "" };
+        let adminToken = sessionStorage.getItem('sateng_admin_token') || null;
+
+        // Check auth status on load
+        window.addEventListener('DOMContentLoaded', () => {
+            checkAuthUI();
+        });
+
+        function checkAuthUI() {
+            const lockScreen = document.getElementById('admin-lock-screen');
+            if (adminToken) {
+                lockScreen.classList.add('hidden');
+            } else {
+                lockScreen.classList.remove('hidden');
+            }
+        }
+
+        function attemptLogin() {
+            const password = document.getElementById('admin-password-input').value;
+            const errorMsg = document.getElementById('login-error-msg');
+            
+            socket.emit('adminLogin', { password }, (response) => {
+                if (response.success) {
+                    adminToken = response.token;
+                    sessionStorage.setItem('sateng_admin_token', adminToken);
+                    errorMsg.classList.add('hidden');
+                    document.getElementById('admin-password-input').value = "";
+                    checkAuthUI();
+                } else {
+                    errorMsg.textContent = "❌ " + (response.error || "รหัสผ่านไม่ถูกต้อง");
+                    errorMsg.classList.remove('hidden');
+                }
+            });
+        }
+
+        function adminLogout() {
+            sessionStorage.removeItem('sateng_admin_token');
+            adminToken = null;
+            checkAuthUI();
+        }
+
+        socket.on('dataUpdated', (data) => {
+            db = data;
+            renderCoreData();
+        });
+
+        function switchTab(tab) {
+            document.getElementById('zone-main').classList.add('hidden');
+            document.getElementById('zone-highlights').classList.add('hidden');
+            document.getElementById('zone-admin').classList.add('hidden');
+            
+            document.getElementById('tab-btn-main').className = "text-zinc-400 py-5 px-1 md:px-2 transition";
+            document.getElementById('tab-btn-highlights').className = "text-zinc-400 py-5 px-1 md:px-2 transition";
+            document.getElementById('tab-btn-admin').className = "text-zinc-500 bg-zinc-900 border border-zinc-800 hover:text-red-400 py-1.5 px-3 rounded-lg transition ml-2";
+
+            if(tab === 'main') {
+                document.getElementById('zone-main').classList.remove('hidden');
+                document.getElementById('tab-btn-main').className = "nav-active py-5 px-1 md:px-2 transition";
+            } else if(tab === 'highlights') {
+                document.getElementById('zone-highlights').classList.remove('hidden');
+                document.getElementById('tab-btn-highlights').className = "nav-active py-5 px-1 md:px-2 transition";
+            } else if(tab === 'admin') {
+                document.getElementById('zone-admin').classList.remove('hidden');
+                document.getElementById('tab-btn-admin').className = "text-white bg-red-600 border border-red-700 py-1.5 px-3 rounded-lg transition ml-2 font-bold";
+            }
+        }
+
+        async function uploadLocalVideo(input) {
+            const file = input.files[0];
+            if (file) {
+                const formData = new FormData();
+                formData.append('video', file);
+                
+                const statusEl = document.getElementById('admin-video-preview-status');
+                statusEl.textContent = "⏳ กำลังอัปโหลดวิดีโอ...";
+                statusEl.className = "text-[11px] text-amber-400 mt-2";
+                statusEl.classList.remove('hidden');
+
+                try {
+                    const response = await fetch('/api/upload-video', {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${adminToken}`
+                        },
+                        body: formData
+                    });
+                    const result = await response.json();
+                    if (result.success) {
+                        statusEl.textContent = "✓ โหลดไฟล์วิดีโอเข้าสู่ระบบแล้ว";
+                        statusEl.className = "text-[11px] text-emerald-400 mt-2";
+                    } else {
+                        statusEl.textContent = "❌ อัปโหลดล้มเหลว: " + (result.error || "เกิดข้อผิดพลาด");
+                        statusEl.className = "text-[11px] text-red-500 mt-2";
+                    }
+                } catch (error) {
+                    console.error("Upload error:", error);
+                    statusEl.textContent = "❌ อัปโหลดล้มเหลวเนื่องจากการเชื่อมต่อ";
+                    statusEl.className = "text-[11px] text-red-500 mt-2";
+                }
+            }
+        }
+
+        function changeMatchScore(id, field, value) {
+            socket.emit('changeMatchScore', { token: adminToken, id, field, value });
+        }
+
+        function renderCoreData() {
+            // 1. คำนวณอันดับลีคตารางคะแนนฝั่งผู้ใช้สลับอัตโนมัติ
+            const stats = teamNames.map(name => {
+                let p=0, w=0, d=0, l=0, gf=0, ga=0, pts=0;
+                db.matches.filter(m => m.type === 'match' && m.status === 'จบ').forEach(m => {
+                    if(m.home === name || m.away === name) {
+                        p++; const isHome = m.home === name;
+                        const myS = isHome ? m.hScore : m.aScore; const opS = isHome ? m.aScore : m.hScore;
+                        gf += myS; ga += opS;
+                        if(myS > opS) { w++; pts+=3; } else if(myS === opS) { d++; pts+=1; } else l++;
+                    }
+                });
+                return { name, p, w, d, l, gf, ga, gd: (gf-ga), pts };
+            }).sort((a,b) => {
+                if (b.pts !== a.pts) return b.pts - a.pts;
+                if (b.gd !== a.gd) return b.gd - a.gd;
+                return b.gf - a.gf;
+            });
+
+            document.getElementById('standings-body').innerHTML = stats.map((s, i) => `
+                <tr class="hover:bg-zinc-800 transition ${i===0?'bg-red-600 bg-opacity-5':''}">
+                    <td class="p-3.5 text-center font-black ${i===0?'text-wc-red text-sm':'text-zinc-500'}">${i+1}</td>
+                    <td class="p-3.5 font-bold text-zinc-100 flex items-center gap-2">
+                        <span class="w-2 h-3.5 rounded-sm ${teamColors[s.name]} inline-block"></span><span>${s.name}</span>
+                    </td>
+                    <td class="p-3.5 text-center font-bold">${s.p}</td>
+                    <td class="p-3.5 text-center font-bold text-emerald-400">${s.w}</td>
+                    <td class="p-3.5 text-center font-bold text-amber-400">${s.d}</td>
+                    <td class="p-3.5 text-center font-bold text-rose-400">${s.l}</td>
+                    <td class="p-3.5 text-center text-zinc-400">${s.gf}</td>
+                    <td class="p-3.5 text-center text-zinc-400">${s.ga}</td>
+                    <td class="p-3.5 text-center font-black ${s.gd > 0 ? 'text-emerald-400' : s.gd < 0 ? 'text-rose-400' : 'text-zinc-400'}">${s.gd > 0 ? '+' + s.gd : s.gd}</td>
+                    <td class="p-3.5 text-center font-black text-sm text-wc-red">${s.pts}</td>
+                </tr>
+            `).join('');
+
+            // 2. แสดงข้อมูลแมตช์ถัดไป
+            const activeMatch = db.matches.find(m => m.status === 'รอแข่ง') || db.matches[0];
+            if (activeMatch && activeMatch.type !== 'rest') {
+                document.getElementById('next-match-card').innerHTML = `
+                    <div class="card-dark rounded-2xl p-4 md:p-6 flex justify-around items-center bg-gradient-to-br from-zinc-900 via-black to-zinc-900 border border-zinc-800 shadow-xl relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-red-600 to-transparent"></div>
+                        <div class="text-center w-1/3 flex flex-col items-center"><p class="font-black text-xs md:text-base text-zinc-100">${activeMatch.home}</p></div>
+                        <div class="text-center bg-zinc-900 px-4 py-2 rounded-xl border border-zinc-800 min-w-[120px]">
+                            <p class="text-[9px] text-zinc-500 font-bold mb-0.5">${activeMatch.date}</p>
+                            <div class="text-sm font-black italic text-wc-red">VS</div>
+                            <p class="text-[9px] text-zinc-400 font-medium">${activeMatch.time} น.</p>
+                        </div>
+                        <div class="text-center w-1/3 flex flex-col items-center"><p class="font-black text-xs md:text-base text-zinc-100">${activeMatch.away}</p></div>
+                    </div>
+                `;
+            }
+
+            // 3. รายการโปรแกรมฝั่งผู้ใช้
+            document.getElementById('full-schedule-list').innerHTML = db.matches.map(m => {
+                if(m.type === 'rest') return `<div class="bg-zinc-950 text-zinc-500 text-center py-2 text-[11px] font-black rounded-lg border border-zinc-900 uppercase tracking-widest">${m.text}</div>`;
+                return `
+                    <div class="card-dark p-3 rounded-xl flex justify-between items-center text-xs md:text-sm relative overflow-hidden">
+                        <div class="absolute left-0 top-0 h-full w-1 flex flex-col"><div class="w-full h-1/2 ${teamColors[m.home]}"></div><div class="w-full h-1/2 ${teamColors[m.away]}"></div></div>
+                        <div class="flex flex-col w-24 shrink-0 pl-1.5">
+                            <span class="text-zinc-400 font-black text-[10px] md:text-xs">${m.id===21?'🏆 รอบชิง':'คู่ที่ '+m.id}</span>
+                            <span class="text-zinc-500 text-[9px] md:text-[10px]">${m.date.split(' 25')[0]}</span>
+                        </div>
+                        <span class="flex-1 text-right font-bold pr-2 md:pr-4 truncate text-xs md:text-sm ${m.status==='จบ' && m.hScore > m.aScore?'text-white font-black':'text-zinc-400'}">${m.home}</span>
+                        <div class="bg-black px-2 py-1 rounded-lg font-mono font-black w-14 md:w-20 text-center border border-zinc-800 text-xs md:text-sm text-zinc-300 shadow-inner shrink-0">
+                            ${m.status==='จบ' ? `${m.hScore}-${m.aScore}` : (m.status==='เลื่อน'?'<span class="text-[10px] text-amber-500">เลื่อน</span>':'VS')}
+                        </div>
+                        <span class="flex-1 text-left font-bold pl-2 md:pl-4 truncate text-xs md:text-sm ${m.status==='จบ' && m.aScore > m.hScore?'text-white font-black':'text-zinc-400'}">${m.away}</span>
+                    </div>
+                `;
+            }).join('');
+
+            // 4. เครื่องเล่นวิดีโอ (เล่นและสเกลตามอัตราส่วนของไฟล์ต้นฉบับตรงๆ)
+            if(db.videoUrl) {
+                document.getElementById('video-container').innerHTML = `
+                    <video class="w-full max-h-[80vh] object-contain bg-black" controls autoplay muted playsinline>
+                        <source src="${db.videoUrl}" type="video/mp4">
+                        อุปกรณ์นี้ไม่รองรับการเล่นไฟล์วิดีโอ
+                    </video>`;
+            } else {
+                document.getElementById('video-container').innerHTML = `<p class="text-zinc-600 text-xs font-bold py-12">⚠️ ยังไม่มีคลิปไฮไลท์อัปเดตในขณะนี้</p>`;
+            }
+
+            // 5. ตารางอัปเดตข้อมูลในหน้าแอดมินหลังบ้าน
+            document.getElementById('admin-schedule-list').innerHTML = db.matches.map(m => {
+                if(m.type === 'rest') return `<div class="bg-zinc-950 text-zinc-600 text-center py-2 text-[11px] font-bold rounded-lg border border-zinc-900">${m.text}</div>`;
+                return `
+                    <div class="card-dark p-3 rounded-xl flex justify-between items-center text-xs admin-box">
+                        <div class="w-20 shrink-0 text-left">
+                            <span class="text-red-500 font-black block">${m.id===21?'🏆 รอบชิง':'คู่ที่ '+m.id}</span>
+                            <span class="text-[10px] text-zinc-500 block font-bold">${m.date.split(' 25')[0]}</span>
+                        </div>
+                        <span class="flex-1 text-right font-bold pr-2 text-zinc-300 truncate">${m.home}</span>
+                        <div class="flex items-center gap-1 bg-black px-1.5 py-1 rounded-lg border border-zinc-800 mx-1 shrink-0">
+                            <input type="number" value="${m.hScore !== null ? m.hScore : ''}" placeholder="- " onchange="changeMatchScore(${m.id}, 'home', this.value)" class="w-8 h-6 bg-zinc-800 text-center font-black rounded text-white border border-zinc-700 focus:outline-none focus:border-red-500">
+                            <span class="text-zinc-600 font-bold">:</span>
+                            <input type="number" value="${m.aScore !== null ? m.aScore : ''}" placeholder="- " onchange="changeMatchScore(${m.id}, 'away', this.value)" class="w-8 h-6 bg-zinc-800 text-center font-black rounded text-white border border-zinc-700 focus:outline-none focus:border-red-500">
+                        </div>
+                        <span class="flex-1 text-left font-bold pl-2 text-zinc-300 truncate">${m.away}</span>
+                        <select onchange="changeMatchScore(${m.id}, 'status', this.value)" class="bg-zinc-900 p-1 rounded-md text-[11px] text-zinc-300 font-bold ml-2 border border-zinc-700 shrink-0">
+                            <option value="รอแข่ง" ${m.status==='รอแข่ง'?'selected':''}>รอแข่ง</option>
+                            <option value="จบ" ${m.status==='จบ'?'selected':''}>จบเกม</option>
+                            <option value="เลื่อน" ${m.status==='เลื่อน'?'selected':''}>เลื่อน</option>
+                        </select>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function resetData() {
+            if(confirm('ต้องการล้างผลการแข่งขันกลับไปเริ่มต้นทั้งหมดใช่ไหม?')) {
+                socket.emit('resetData', { token: adminToken });
+                document.getElementById('admin-video-file').value = "";
+                document.getElementById('admin-video-preview-status').classList.add('hidden');
+            }
+        }
+
+        // เริ่มโหลดข้อมูลแอปพลิเคชัน
+        renderCoreData();
+    </script>
+</body>
+</html>

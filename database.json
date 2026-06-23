@@ -1,0 +1,246 @@
+{
+  "matches": [
+    {
+      "id": 1,
+      "type": "match",
+      "date": "14 มิถุนายน 2569",
+      "time": "16.30",
+      "home": "บ้านร่ม",
+      "away": "ตลาดเกษตร",
+      "hScore": 6,
+      "aScore": 1,
+      "status": "จบ"
+    },
+    {
+      "id": 2,
+      "type": "match",
+      "date": "15 มิถุนายน 2569",
+      "time": "16.30",
+      "home": "ห้าแยกกำปงบาโง",
+      "away": "หัวสะพานสะเตง",
+      "hScore": null,
+      "aScore": null,
+      "status": "เลื่อน"
+    },
+    {
+      "id": 3,
+      "type": "match",
+      "date": "16 มิถุนายน 2569",
+      "time": "16.30",
+      "home": "บ้านร่ม",
+      "away": "เอกราช",
+      "hScore": 3,
+      "aScore": 1,
+      "status": "จบ"
+    },
+    {
+      "id": 4,
+      "type": "match",
+      "date": "17 มิถุนายน 2569",
+      "time": "16.30",
+      "home": "ตลาดเกษตร",
+      "away": "หัวสะพานสะเตง",
+      "hScore": 2,
+      "aScore": 4,
+      "status": "จบ"
+    },
+    {
+      "id": 5,
+      "type": "match",
+      "date": "18 มิถุนายน 2569",
+      "time": "16.30",
+      "home": "ห้าแยกกำปงบาโง",
+      "away": "เอกราช",
+      "hScore": 0,
+      "aScore": 1,
+      "status": "จบ"
+    },
+    {
+      "id": 6,
+      "type": "match",
+      "date": "19 มิถุนายน 2569",
+      "time": "16.30",
+      "home": "หัวสะพานสะเตง",
+      "away": "บ้านร่ม",
+      "hScore": 1,
+      "aScore": 1,
+      "status": "จบ"
+    },
+    {
+      "id": 7,
+      "type": "match",
+      "date": "20 มิถุนายน 2569",
+      "time": "16.30",
+      "home": "ตลาดเกษตร",
+      "away": "ห้าแยกกำปงบาโง",
+      "hScore": 4,
+      "aScore": 0,
+      "status": "จบ"
+    },
+    {
+      "id": 8,
+      "type": "match",
+      "date": "21 มิถุนายน 2569",
+      "time": "16.30",
+      "home": "หัวสะพานสะเตง",
+      "away": "เอกราช",
+      "hScore": 3,
+      "aScore": 1,
+      "status": "จบ"
+    },
+    {
+      "id": 9,
+      "type": "match",
+      "date": "22 มิถุนายน 2569",
+      "time": "16.30",
+      "home": "บ้านร่ม",
+      "away": "ห้าแยกกำปงบาโง",
+      "hScore": 4,
+      "aScore": 0,
+      "status": "รอแข่ง"
+    },
+    {
+      "id": 10,
+      "type": "match",
+      "date": "23 มิถุนายน 2569",
+      "time": "16.30",
+      "home": "เอกราช",
+      "away": "ตลาดเกษตร",
+      "hScore": 2,
+      "aScore": 3,
+      "status": "รอแข่ง"
+    },
+    {
+      "id": "break1",
+      "type": "rest",
+      "text": "💤 พักการแข่งขัน 1 วัน"
+    },
+    {
+      "id": 11,
+      "type": "match",
+      "date": "25 มิถุนายน 2569",
+      "time": "16.30",
+      "home": "ตลาดเกษตร",
+      "away": "เอกราช",
+      "hScore": null,
+      "aScore": null,
+      "status": "รอแข่ง"
+    },
+    {
+      "id": 12,
+      "type": "match",
+      "date": "26 มิถุนายน 2569",
+      "time": "16.30",
+      "home": "ห้าแยกกำปงบาโง",
+      "away": "บ้านร่ม",
+      "hScore": null,
+      "aScore": null,
+      "status": "รอแข่ง"
+    },
+    {
+      "id": 13,
+      "type": "match",
+      "date": "27 มิถุนายน 2569",
+      "time": "16.30",
+      "home": "เอกราช",
+      "away": "หัวสะพานสะเตง",
+      "hScore": null,
+      "aScore": null,
+      "status": "รอแข่ง"
+    },
+    {
+      "id": 14,
+      "type": "match",
+      "date": "28 มิถุนายน 2569",
+      "time": "16.30",
+      "home": "ห้าแยกกำปงบาโง",
+      "away": "ตลาดเกษตร",
+      "hScore": null,
+      "aScore": null,
+      "status": "รอแข่ง"
+    },
+    {
+      "id": 15,
+      "type": "match",
+      "date": "29 มิถุนายน 2569",
+      "time": "16.30",
+      "home": "บ้านร่ม",
+      "away": "หัวสะพานสะเตง",
+      "hScore": null,
+      "aScore": null,
+      "status": "รอแข่ง"
+    },
+    {
+      "id": 16,
+      "type": "match",
+      "date": "30 มิถุนายน 2569",
+      "time": "16.30",
+      "home": "เอกราช",
+      "away": "ห้าแยกกำปงบาโง",
+      "hScore": null,
+      "aScore": null,
+      "status": "รอแข่ง"
+    },
+    {
+      "id": 17,
+      "type": "match",
+      "date": "1 กรกฎาคม 2569",
+      "time": "16.30",
+      "home": "หัวสะพานสะเตง",
+      "away": "ตลาดเกษตร",
+      "hScore": null,
+      "aScore": null,
+      "status": "รอแข่ง"
+    },
+    {
+      "id": 18,
+      "type": "match",
+      "date": "2 กรกฎาคม 2569",
+      "time": "16.30",
+      "home": "เอกราช",
+      "away": "บ้านร่ม",
+      "hScore": null,
+      "aScore": null,
+      "status": "รอแข่ง"
+    },
+    {
+      "id": 19,
+      "type": "match",
+      "date": "3 กรกฎาคม 2569",
+      "time": "16.30",
+      "home": "หัวสะพานสะเตง",
+      "away": "ห้าแยกกำปงบาโง",
+      "hScore": null,
+      "aScore": null,
+      "status": "รอแข่ง"
+    },
+    {
+      "id": 20,
+      "type": "match",
+      "date": "4 กรกฎาคม 2569",
+      "time": "16.30",
+      "home": "บ้านร่ม",
+      "away": "ตลาดเกษตร",
+      "hScore": null,
+      "aScore": null,
+      "status": "รอแข่ง"
+    },
+    {
+      "id": "break2",
+      "type": "rest",
+      "text": "💤 พักการแข่งขัน 1 วัน"
+    },
+    {
+      "id": 21,
+      "type": "final",
+      "date": "6 กรกฎาคม 2569",
+      "time": "16.30",
+      "home": "คะแนนที่ 1",
+      "away": "คะแนนที่ 2",
+      "hScore": null,
+      "aScore": null,
+      "status": "รอแข่ง"
+    }
+  ],
+  "videoUrl": "/uploads/highlight-1782178742487.mp4"
+}
